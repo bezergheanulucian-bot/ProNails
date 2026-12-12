@@ -77,6 +77,9 @@ textarea{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:var(
 .sh h2{margin:0}
 .xb{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;padding:0}
 .nx{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14px;cursor:pointer}
+.hr.hf{border-top:1px dashed var(--line);opacity:.75}
+.hr:not(.hf) span{font-weight:600}
+.fab .mn button.bg{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-size:19px;padding:17px 32px}
 .nx .nh{margin-bottom:2px;font-size:15px}
 .nx.hot{border:2px solid var(--gold);border-left:5px solid var(--gold)}
 .nr{padding:8px 0;border-top:1px solid var(--line);margin-top:6px}
@@ -112,12 +115,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </head>
 <body>
 <div class="wrap" id="main"></div>
-<div class="fab" id="fab"><div class="mn"><button onclick="openF('b')">Pauză</button><button onclick="openF('a')">Programare</button></div><button class="go" aria-label="Adaugă" onclick="this.parentNode.classList.toggle('open')">+</button></div>
+<div class="fab" id="fab"><div class="mn"><button class="bg" onclick="openF('a')">Programare</button><button onclick="openF('b')">Pauză</button></div><button class="go" aria-label="Adaugă" onclick="this.parentNode.classList.toggle('open')">+</button></div>
 <div class="bn" id="bn"></div>
 <div class="mod" id="mod"><div class="sheet" id="sheet"></div></div>
 
 <script>
-var S={persons:[],items:[],clients:[]},tab='p',mode='m',day=iso(new Date()),fp='',per='d',cday=iso(new Date()),ed=null,warned=false,HP=64,HUE=[170,30,265,350,205,48,120,310];
+var S={persons:[],items:[],clients:[]},tab='p',mode='m',day=iso(new Date()),fp='',per='d',cday=iso(new Date()),ed=null,warned=false,HP=80,HUE=[170,30,265,350,205,48,120,310];
 try{var r=localStorage.getItem('prog_v1');if(r)S=JSON.parse(r)}catch(e){}
 if(!S.clients)S.clients=[];if(!S.agenda)S.agenda=[];
 if(!S.persons.length){S.persons.push({id:'p1',name:'Mirabela'});save()}
@@ -169,6 +172,7 @@ function chipsH(){return S.persons.length>1?'<div class="chips"><button class="'
 function vMonth(){
  var d0=pd(day),y=d0.getFullYear(),mo=d0.getMonth(),nd=new Date(y,mo+1,0).getDate(),off=(new Date(y,mo,1).getDay()+6)%7,today=iso(new Date());
  var h=seg2()+'<div class="hd"><button class="ib" onclick="day=step(day,\'m\',-1);render()">‹</button><div class="t">'+d0.toLocaleDateString('ro-RO',{month:'long',year:'numeric'})+'</div><button class="sm" onclick="day=iso(new Date());render()">Azi</button><button class="ib" onclick="day=step(day,\'m\',1);render()">›</button></div>'+chipsH();
+ h+=bkBanner();
  h+='<div class="mg" style="margin-top:6px">'+'LMMJVSD'.split('').map(function(c){return'<div class="wd">'+c+'</div>'}).join('');
  for(var k=0;k<off;k++)h+='<div></div>';
  var sum=0,days=0,full=0,cnt=0,tot=0,pre=y+'-'+pad(mo+1);
@@ -212,12 +216,12 @@ function vDay(){
  if(S.persons.length>1){h+='<div class="chips"><button class="'+(fp==''?'on':'')+'" onclick="fp=\'\';render()">Toți</button>'+S.persons.map(function(p){return'<button class="'+(fp==p.id?'on':'')+'" onclick="fp=\''+p.id+'\';render()"><span class="dot" style="--h:'+hue(p.id)+'"></span>'+esc(p.name)+'</button>'}).join('')+'</div>'}
  var L=S.items.filter(function(i){return i.date==day&&(!fp||i.pid==fp||i.pid=='')}).sort(function(a,b){return a.start-b.start||b.dur-a.dur});
  var A=L.filter(function(i){return i.type=='a'}),tot=0;A.forEach(function(i){tot+=+i.price||0});
- h+=(day==today?nxH(today):'');
+ h+=(day==today?bkBanner()+nxH(today):'');
  h+='<div class="sum"><span>'+fmtDay(day)+'</span><span><b>'+money(tot)+'</b> · '+A.length+' prog.</span></div>';
- var s0=480,e0=1200;L.forEach(function(i){s0=Math.min(s0,i.start);e0=Math.max(e0,i.start+i.dur)});
+ var s0=420,e0=1200;L.forEach(function(i){s0=Math.min(s0,i.start);e0=Math.max(e0,i.start+i.dur)});
  var H0=Math.floor(s0/60),H1=Math.min(24,Math.ceil(e0/60)),n=H1-H0;
  h+='<div class="tl" id="tl" data-h0="'+H0+'" style="height:'+(n*HP)+'px">';
- for(var q=0;q<=n;q++)h+='<div class="hr" style="top:'+(q*HP)+'px"><span>'+pad(H0+q)+':00</span></div>';
+ for(var q=0;q<=n*2;q++)h+='<div class="hr'+(q%2?' hf':'')+'" style="top:'+(q*HP/2)+'px"><span>'+tm(H0*60+q*30)+'</span></div>';
  var lay=lanes(L);
  L.forEach(function(i,ix){var top=(i.start-H0*60)/60*HP,ht=Math.max(i.dur/60*HP-2,22),w=lay[ix];
   var wd='calc((100% - 48px) / '+w.n+')',lf='calc(48px + (100% - 48px) * '+w.l+' / '+w.n+')';
@@ -237,7 +241,7 @@ function lanes(L){var out=[],cl=[],ends=[],cend=-1;
 function bindTl(){var tl=$('#tl');if(!tl)return;
  tl.onclick=function(e){var c=e.target.closest('.card');
   if(c){openF(S.items.filter(function(i){return i.id==c.dataset.id})[0].type,c.dataset.id);return}
-  var y=e.clientY-tl.getBoundingClientRect().top,m=Math.floor(y/HP*4)*15+ +tl.dataset.h0*60;openF('a',null,m)}}
+  var y=e.clientY-tl.getBoundingClientRect().top,m=Math.floor(y/HP*2)*30+ +tl.dataset.h0*60;openF('a',null,m)}}
 
 var cq='',selC='',dcf=false,ec=null;
 function findC(n){n=(n||'').trim().toLowerCase();return S.clients.filter(function(c){return c.name.toLowerCase()==n})[0]}
@@ -274,15 +278,18 @@ function dmy(d){return d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4):''}
 var curT='a';
 function dUp(){var t=$('#f_ti'),d=$('#f_d').value;if(t&&d)t.textContent=(curT=='b'?'Pauză ':'Programare ')+dmy(d);phUp()}
 function sheetHd(x,id){return'<div class="sh"><h2'+(id?' id="'+id+'"':'')+'>'+x+'</h2><button class="xb" aria-label="Închide" onclick="closeF()">✕</button></div>'}
-var DEFSERV=[['Oja semipermanentă',130],['Întreținere scurte/medii',150],['Întreținere lungi',200],['Întreținere slim',170],['Construcție mărime mică',150],['Construcție mărime mare',170],['Construcție slim',200],['Pedichiură semipermanentă',130],['Demontare',50],['Semi cu apex',''],['Reparație','']];
-function ensureSvc(){if(!S.services){S.services=DEFSERV.map(function(x){return{n:x[0],p:x[1]}});save()}}
+var DEFSERV=[['Oja semipermanentă',130,120],['Întreținere scurte/medii',150,120],['Întreținere lungi',200,120],['Întreținere slim',170,120],['Construcție mărime mică',150,120],['Construcție mărime mare',170,120],['Construcție slim',200,120],['Pedichiură semipermanentă',130,60],['Demontare',50,50],['Semi cu apex','',90],['Reparație','',15]];
+function ensureSvc(){var ch=false;if(!S.services){S.services=DEFSERV.map(function(x){return{n:x[0],p:x[1],d:x[2]}});ch=true}
+ S.services.forEach(function(s){if(s.d===undefined){var f=DEFSERV.filter(function(x){return x[0]==s.n})[0];s.d=f?f[2]:120;ch=true}});if(ch)save()}
 function chipsS(sel){ensureSvc();return S.services.map(function(s,i){return'<button class="'+(s.n==sel?'on':'')+'" onclick="pickS(this,'+i+')">'+esc(s.n)+'</button>'}).join('')}
 function svN(i,v){if(S.services[i]&&v.trim()){S.services[i].n=v.trim();save()}}
 function svP(i,v){if(S.services[i]){S.services[i].p=v===''?'':+v;save()}}
+function svM(i,v){if(S.services[i]){S.services[i].d=v===''?120:+v;save()}}
 function svD(i){S.services.splice(i,1);save();render()}
-function svA(){var n=$('#sn').value.trim(),p=$('#sp').value;if(!n)return;S.services.push({n:n,p:p===''?'':+p});save();render()}
+function svA(){var n=$('#sn').value.trim(),p=$('#sp').value,d=$('#sd').value;if(!n)return;S.services.push({n:n,p:p===''?'':+p,d:d===''?120:+d});save();render()}
 function pickS(b,i){var s=S.services[i];if(!s)return;var was=selS==s.n;selS=was?'':s.n;var all=b.parentNode.querySelectorAll('button');for(var k=0;k<all.length;k++)all[k].className=(k==i&&!was)?'on':'';
- if(!was&&s.p!==''&&s.p!=null&&+s.p>0){var pr=$('#f_r');if(pr)pr.value=s.p}}
+ if(!was&&s.p!==''&&s.p!=null&&+s.p>0){var pr=$('#f_r');if(pr)pr.value=s.p}
+ if(!was&&+s.d>0){var du=$('#f_u');if(du){du.value=s.d;upd()}}}
 var NOCP=!(navigator.contacts&&navigator.contacts.select);
 function parseVcf(t){var out=[];String(t).split(/BEGIN:VCARD/i).slice(1).forEach(function(b){var n='',p='',fn=b.match(/^FN[^:\n]*:(.*)$/im);if(fn)n=fn[1].trim();
  if(!n){var nn=b.match(/^N[^:\n]*:(.*)$/im);if(nn)n=nn[1].split(';').reverse().join(' ').replace(/\s+/g,' ').trim()}
@@ -318,6 +325,23 @@ function doBulk(){var L=$('#bk_t').value.split(/\r?\n/),add=0,fill=0,skip=0;
   var c=findC(x.name);if(!c){S.clients.push({id:uid(),name:x.name,phone:x.phone});add++}else if(x.phone&&!c.phone){c.phone=x.phone;fill++}});
  if(!add&&!fill&&!skip&&!$('#bk_t').value.trim()){$('#bk_w').textContent='Scrie cel puțin un client.';return}
  save();closeF();render();var m=$('#vm');if(m)m.textContent='Adăugați '+add+' clienți noi'+(fill?', '+fill+' numere completate':'')+(skip?', '+skip+' rânduri fără nume ignorate':'')+'.'}
+var bkMsg='',pendR=null;
+function bkAgo(){if(!S.lastBk)return null;return Math.floor((Date.now()-new Date(S.lastBk).getTime())/86400000)}
+function lastBkTxt(){var d=bkAgo();return d===null?'Încă nu ai salvat nicio copie.':'Ultima copie: '+fd(iso(new Date(S.lastBk)))+(d>0?' (acum '+d+' zile)':' (azi)')}
+function bkBanner(){if(!(S.items.length||S.clients.length))return'';var d=bkAgo();if(d!==null&&d<7)return'';
+ return'<div class="nx" style="border-left-color:var(--danger);cursor:default"><div class="nh"><b>Copie de siguranță</b></div><div class="mut">'+(d===null?'Încă nu ai salvat nicio copie.':'Ultima copie: acum '+d+' zile.')+'</div><div class="du al" style="margin-top:6px"><button class="on" onclick="saveBackup()">Salvează acum</button></div></div>'}
+function bkMark(msg){S.lastBk=new Date().toISOString();bkMsg=msg;save();render()}
+function dlBackup(txt,name){try{var b=new Blob([txt],{type:'text/plain'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},1500);bkMark('Fișierul a fost descărcat. Caută-l în Fișiere, la Descărcări. Dacă nu îl vezi, folosește Creează cod.')}catch(e){bkMsg='Nu am putut crea fișierul. Folosește Creează cod.';render()}}
+function saveBackup(){var txt=JSON.stringify({pronails:1,saved:new Date().toISOString(),data:S}),name='Pronails-copie-'+iso(new Date())+'.txt';
+ try{var f=new File([txt],name,{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Copie Pronails'}).then(function(){bkMark('Copie salvată.')}).catch(function(e){if(e&&e.name=='AbortError'){bkMsg='Salvare anulată.';render()}else dlBackup(txt,name)});return}}catch(e){}
+ dlBackup(txt,name)}
+function parseBk(t){t=String(t||'').trim();var o;try{if(t.indexOf('PRONAILS1:')==0)o=JSON.parse(decodeURIComponent(escape(atob(t.slice(10).replace(/\s+/g,'')))));else{o=JSON.parse(t);if(o&&o.pronails&&o.data)o=o.data}}catch(e){return null}
+ return(o&&o.persons&&o.persons.length&&o.items)?o:null}
+function restoreFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restoreText(String(r.result))};r.readAsText(f);inp.value=''}
+function restoreText(t){var o=parseBk(t),m=$('#rm');if(!o){pendR=null;m.className='warn';m.textContent='Fișierul nu este o copie Pronails validă.';return}
+ pendR=o;m.className='warn';m.innerHTML='Datele de pe acest telefon vor fi înlocuite cu '+o.items.length+' programări/pauze, '+(o.clients||[]).length+' clienți și '+o.persons.length+' persoane. <span style="text-decoration:underline;cursor:pointer" onclick="doRestore()">Confirmă restaurarea</span>'}
+function doRestore(){if(!pendR)return;S=pendR;pendR=null;if(!S.clients)S.clients=[];if(!S.agenda)S.agenda=[];fp='';save();bkMsg='Copie restaurată.';render()}
 function agTxt(){var n=(S.agenda||[]).length;return n?'Agenda importată: '+n+' contacte, folosite la sugestii. <span style="text-decoration:underline;cursor:pointer" onclick="clrAg()">Șterge agenda</span>':'Importă agenda ca să primești sugestii de nume și telefon când scrii.'}
 function clrAg(){if(!agc){agc=true;$('#vm').textContent='Apasă din nou Șterge agenda ca să confirmi. Clienții și programările rămân.';$('#vm').innerHTML+=' <span style="text-decoration:underline;cursor:pointer" onclick="clrAg()">Șterge agenda</span>';return}
  agc=false;S.agenda=[];save();render()}
@@ -333,6 +357,7 @@ function sugg(){var box=$('#f_cs');if(!box)return;var raw=$('#f_c').value.trim()
  var tf=$('#f_t'),ea=null;
  if(!ex&&v)(S.agenda||[]).forEach(function(a){if(!ea&&norm(a.n)==v)ea=a});
  if(ex||ea){var ph=ex?ex.phone:ea.p;if(tf&&!tf.value&&ph)tf.value=ph;box.innerHTML='';return}
+ if(!v){box.innerHTML='';return}
  var seen={},cl=S.clients.filter(function(c){return !v||norm(c.name).indexOf(v)>=0});
  if(!v)cl=cl.map(function(c){return{c:c,n:cstats(c).n}}).sort(function(a,b){return b.n-a.n}).map(function(x){return x.c});
  else cl.sort(function(a,b){return(norm(a.name).indexOf(v)==0?0:1)-(norm(b.name).indexOf(v)==0?0:1)});
@@ -362,11 +387,12 @@ function vPers(){
  h+='<div class="pp"><input id="np" placeholder="Nume persoană nouă"><button style="color:var(--pri)" onclick="addP()">Adaugă</button></div><div id="pmsg" class="warn"></div>';
  h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Program de lucru</div></div><div class="row"><div><label>De la</label><input type="time" id="ws" value="'+tm(cfg().ws)+'" onchange="setCfg()"></div><div><label>Până la</label><input type="time" id="we" value="'+tm(cfg().we)+'" onchange="setCfg()"></div></div><p class="mut">Se folosește pentru gradul de încărcare din vederea Lună.</p>';
  h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Servicii și prețuri</div></div>';
- S.services.forEach(function(s,i){h+='<div class="pp"><input value="'+esc(s.n)+'" onchange="svN('+i+',this.value)"><input type="number" inputmode="decimal" value="'+esc(s.p)+'" placeholder="lei" style="flex:0 0 84px;width:84px" onchange="svP('+i+',this.value)"><button onclick="svD('+i+')">✕</button></div>'});
- h+='<div class="pp"><input id="sn" placeholder="Serviciu nou"><input id="sp" type="number" inputmode="decimal" placeholder="lei" style="flex:0 0 84px;width:84px"><button style="color:var(--pri)" onclick="svA()">Adaugă</button></div><p class="mut">Prețul se completează singur când alegi serviciul la o programare, iar acolo îl poți modifica.</p>';
+ S.services.forEach(function(s,i){h+='<div class="pp"><input value="'+esc(s.n)+'" onchange="svN('+i+',this.value)"><input type="number" inputmode="decimal" value="'+esc(s.p)+'" placeholder="lei" style="flex:0 0 66px;width:66px;padding:11px 6px" onchange="svP('+i+',this.value)"><input type="number" inputmode="numeric" value="'+esc(s.d)+'" placeholder="min" style="flex:0 0 66px;width:66px;padding:11px 6px" onchange="svM('+i+',this.value)"><button onclick="svD('+i+')">✕</button></div>'});
+ h+='<div class="pp"><input id="sn" placeholder="Serviciu nou"><input id="sp" type="number" inputmode="decimal" placeholder="lei" style="flex:0 0 66px;width:66px;padding:11px 6px"><input id="sd" type="number" inputmode="numeric" placeholder="min" style="flex:0 0 66px;width:66px;padding:11px 6px"><button style="color:var(--pri)" onclick="svA()">Adaugă</button></div><p class="mut">Pentru fiecare serviciu: preț (lei) și durată (minute). Când alegi serviciul la o programare, se completează singure, iar acolo le poți modifica.</p>';
  h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Mesaj de confirmare</div></div><textarea id="mt" style="height:110px;font:15px system-ui,sans-serif" onchange="setMsg()">'+esc(S.msg||DEFMSG)+'</textarea><p class="mut">Poți folosi {nume}, {zi}, {data}, {ora}, {serviciu}. Mesajul apare în cardul Mâine din Calendar, cu butoane WhatsApp și SMS pentru fiecare client.</p><div class="seg"><button onclick="resetMsg()">Revino la mesajul implicit</button></div><p class="mut">Notificare: aplicația nu poate suna singură când e închisă. Setează un memento zilnic la 18:00 în aplicația Mementouri, iar când îl primești deschide Pronails.</p>';
  h+='<p class="mut">Datele sunt salvate doar pe acest telefon.</p>';
- h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Mutare pe alt telefon</div></div>';
+ h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Copie de siguranță</div></div><p class="mut">'+lastBkTxt()+'</p><div class="seg"><button class="on" onclick="saveBackup()">Salvează copia în telefon</button></div><div class="seg"><button onclick="$(\'#rf\').click()">Restaurează din fișier</button></div><input type="file" id="rf" accept=".txt,.json,text/plain,application/json" style="display:none" onchange="restoreFile(this)"><div id="rm" class="mut">'+esc(bkMsg)+'</div><p class="mut">Se deschide meniul de partajare. Alege Salvează în Fișiere, de preferat în iCloud Drive, ca să rămână copia și dacă pierzi telefonul. Restaurarea funcționează cu fișierul salvat.</p>';
+ h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Alternativ: cu cod text</div></div>';
  h+='<p class="mut">Creează un cod, trimite-l ție (Notițe, WhatsApp, e-mail), apoi lipește-l la Importă în Pronails pe telefonul nou. Fă un cod și din când în când, ca rezervă.</p>';
  h+='<div class="seg"><button onclick="showBk()">Creează cod</button><button onclick="showIm()">Importă cod</button></div><div id="bk"></div>';
  h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Ștergere</div></div><div class="seg"><button style="color:var(--danger)" onclick="wipeAll()">Șterge programările și clienții</button></div><div class="warn" id="wm"></div>';
@@ -430,6 +456,10 @@ function saveI(type){
  if(ed)S.items=S.items.map(function(o){return o.id==it.id?it:o});else S.items.push(it);
  day=d;save();closeF();render()}
 function delI(){S.items=S.items.filter(function(o){return o.id!=ed.id});save();closeF();render()}
+function swipe(dir){if(tab=='p'){if(mode=='m')day=step(day,'m',dir);else day=addD(day,dir)}else if(tab=='c')cday=step(cday,per,dir);else return;render()}
+(function(){var m=$('#main');if(!m||!m.addEventListener)return;var sx=0,sy=0,sg=false;
+ m.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;sg=e.touches.length==1&&!(e.target.closest&&e.target.closest('input,textarea,select,.chips'))},{passive:true});
+ m.addEventListener('touchend',function(e){if(!sg)return;sg=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)swipe(dx<0?1:-1)},{passive:true})})();
 render();
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 </script>
