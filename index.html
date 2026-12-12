@@ -68,6 +68,11 @@ tr.tot td{font-weight:800;font-size:17px;border-bottom:0;background:var(--bg)}
 .pp button{border:1px solid var(--line);background:var(--card);color:var(--danger);border-radius:12px;padding:10px 14px;font:inherit}
 textarea{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;height:120px;word-break:break-all}
 .mut{color:var(--mut);font-size:14px}
+.lk{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--pri);text-decoration:none;font-weight:600;font-size:14px}
+.cr{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:8px 0;cursor:pointer}
+.cr .mid{flex:1;min-width:0}.cr small{display:block;color:var(--mut)}.cr .pr{font-weight:700;color:var(--pri);white-space:nowrap}
+.hi{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.du.al{align-items:center}
 select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;width:100%}
 .bn{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 6px);z-index:3}
 .bn button{flex:1;border:0;background:none;color:var(--mut);font:600 12px inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
@@ -99,8 +104,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="mod" id="mod"><div class="sheet" id="sheet"></div></div>
 
 <script>
-var S={persons:[],items:[]},tab='p',mode='d',day=iso(new Date()),fp='',per='d',cday=iso(new Date()),ed=null,warned=false,HP=64,HUE=[170,30,265,350,205,48,120,310];
+var S={persons:[],items:[],clients:[]},tab='p',mode='d',day=iso(new Date()),fp='',per='d',cday=iso(new Date()),ed=null,warned=false,HP=64,HUE=[170,30,265,350,205,48,120,310];
 try{var r=localStorage.getItem('prog_v1');if(r)S=JSON.parse(r)}catch(e){}
+if(!S.clients)S.clients=[];
 if(!S.persons.length){S.persons.push({id:'p1',name:'Eu'});save()}
 function save(){try{localStorage.setItem('prog_v1',JSON.stringify(S))}catch(e){}}
 function $(s){return document.querySelector(s)}
@@ -130,13 +136,13 @@ function rangeLabel(ref,p){var r=range(ref,p),o={day:'numeric',month:'short'};
 function step(ref,p,n){var d=pd(ref);if(p=='d')return addD(ref,n);if(p=='w')return addD(ref,7*n);
  if(p=='m')return iso(new Date(d.getFullYear(),d.getMonth()+n,1));return iso(new Date(d.getFullYear()+n,0,1))}
 
-var IC={p:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+var IC={k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',p:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
  o:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>'};
 function render(){
- $('#bn').innerHTML=[['p','Calendar'],['c','Câștiguri'],['o','Persoane']].map(function(t){return'<button class="'+(tab==t[0]?'on':'')+'" onclick="tab=\''+t[0]+'\';render()">'+IC[t[0]]+t[1]+'</button>'}).join('');
+ $('#bn').innerHTML=[['p','Calendar'],['c','Câștiguri'],['k','Clienți'],['o','Persoane']].map(function(t){return'<button class="'+(tab==t[0]?'on':'')+'" onclick="tab=\''+t[0]+'\';render()">'+IC[t[0]]+t[1]+'</button>'}).join('');
  $('#fab').style.display=tab=='p'?'flex':'none';$('#fab').classList.remove('open');
- $('#main').innerHTML=tab=='p'?(mode=='m'?vMonth():vDay()):tab=='c'?vEarn():vPers();
+ $('#main').innerHTML=tab=='p'?(mode=='m'?vMonth():vDay()):tab=='c'?vEarn():tab=='k'?vCli():vPers();
  if(tab=='p')bindTl();
 }
 
@@ -199,6 +205,44 @@ function bindTl(){var tl=$('#tl');if(!tl)return;
   if(c){openF(S.items.filter(function(i){return i.id==c.dataset.id})[0].type,c.dataset.id);return}
   var y=e.clientY-tl.getBoundingClientRect().top,m=Math.floor(y/HP*4)*15+ +tl.dataset.h0*60;openF('a',null,m)}}
 
+var cq='',selC='',dcf=false,ec=null;
+function findC(n){n=(n||'').trim().toLowerCase();return S.clients.filter(function(c){return c.name.toLowerCase()==n})[0]}
+function matchI(i,c){return i.type=='a'&&(i.cid?i.cid==c.id:!!(i.client&&i.client.trim().toLowerCase()==c.name.toLowerCase()))}
+function cstats(c){var n=0,s=0,last='';S.items.forEach(function(i){if(!matchI(i,c))return;n++;s+=+i.price||0;if(i.date>last)last=i.date});return{n:n,s:s,last:last}}
+function waNum(p){var d=String(p||'').replace(/\D/g,'');if(d.indexOf('00')==0)d=d.slice(2);else if(d.charAt(0)=='0')d='40'+d.slice(1);return d}
+function contactH(c){if(!c.phone)return'';return'<a class="lk" href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'">Sună</a><a class="lk" href="https://wa.me/'+waNum(c.phone)+'">WhatsApp</a><span class="mut">'+esc(c.phone)+'</span>'}
+function fd(d){return d?pd(d).toLocaleDateString('ro-RO',{day:'numeric',month:'short',year:'numeric'}):'–'}
+function vCli(){return'<div class="hd"><div class="t">Clienți</div><button class="sm" onclick="openC(\'\')">+ Client nou</button></div><input id="cs" placeholder="Caută client" value="'+esc(cq)+'" oninput="cq=this.value;listC()"><div id="cl">'+clH()+'</div>'}
+function listC(){$('#cl').innerHTML=clH()}
+function clH(){var q=cq.trim().toLowerCase(),L=S.clients.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.phone||'').indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name,'ro')});
+ if(!L.length)return'<div class="empty">'+(S.clients.length?'Niciun client găsit.':'Încă nu ai clienți. Se adaugă automat când faci o programare, sau cu + Client nou.')+'</div>';
+ return L.map(function(c){var st=cstats(c);return'<div class="cr" onclick="openC(\''+c.id+'\')"><div class="mid"><b>'+esc(c.name)+'</b><small>'+(c.phone?esc(c.phone)+' · ':'')+st.n+' vizite'+(st.last?' · ultima '+fd(st.last):'')+'</small></div><div class="pr">'+money(st.s)+'</div></div>'}).join('')}
+function openC(id){ec=id?S.clients.filter(function(c){return c.id==id})[0]:null;dcf=false;
+ var c=ec||{name:'',phone:''};
+ var h='<h2>'+(ec?'Client':'Client nou')+'</h2><label>Nume</label><input id="c_n" value="'+esc(c.name)+'" placeholder="Nume client"><label>Telefon</label><input id="c_p" type="tel" inputmode="tel" value="'+esc(c.phone)+'" placeholder="07xx xxx xxx">';
+ if(ec){var st=cstats(ec);
+  h+='<div class="du al" style="margin-top:10px">'+contactH(ec)+'</div>';
+  h+='<div class="sum" style="margin-top:14px"><span>Vizite</span><b>'+st.n+'</b></div><div class="sum"><span>Total plătit</span><b>'+money(st.s)+'</b></div><div class="sum"><span>Ultima vizită</span><b>'+fd(st.last)+'</b></div>';
+  var hist=S.items.filter(function(i){return matchI(i,ec)}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.start-a.start}).slice(0,15);
+  if(hist.length)h+='<label>Ultimele programări</label>'+hist.map(function(i){return'<div class="hi"><span>'+fd(i.date)+' · '+tm(i.start)+' · '+esc(pname(i.pid))+(i.note?' · '+esc(i.note):'')+'</span><b>'+money(+i.price||0)+'</b></div>'}).join('')}
+ h+='<div id="c_w" class="warn"></div><div class="acts">'+(ec?'<button class="del" onclick="delC()">Șterge</button>':'<button onclick="closeF()">Anulează</button>')+'<button class="ok" onclick="saveC()">Salvează</button></div>';
+ $('#sheet').innerHTML=h;$('#mod').className='mod on'}
+function saveC(){var n=$('#c_n').value.trim(),p=$('#c_p').value.trim();
+ if(!n){$('#c_w').textContent='Scrie numele clientului.';return}
+ var dup=findC(n);if(dup&&(!ec||dup.id!=ec.id)){$('#c_w').textContent='Există deja un client cu acest nume.';return}
+ if(ec){S.items.forEach(function(i){if(matchI(i,ec)){i.cid=ec.id;i.client=n}});ec.name=n;ec.phone=p}
+ else S.clients.push({id:uid(),name:n,phone:p});
+ save();closeF();render()}
+function delC(){if(!dcf){dcf=true;$('#c_w').textContent='Apasă din nou Șterge ca să confirmi. Programările rămân în calendar.';return}
+ S.items.forEach(function(i){if(i.cid==ec.id)i.cid=''});S.clients=S.clients.filter(function(c){return c.id!=ec.id});save();closeF();render()}
+function sugg(){var box=$('#f_cs');if(!box)return;var v=$('#f_c').value.trim().toLowerCase(),ex=findC(v),h='';selC=ex?ex.id:'';
+ if(ex)h=contactH(ex);
+ else{var m=S.clients.filter(function(c){return !v||c.name.toLowerCase().indexOf(v)>=0});
+  if(!v)m=m.map(function(c){return{c:c,n:cstats(c).n}}).sort(function(a,b){return b.n-a.n}).map(function(x){return x.c});
+  m=m.slice(0,6);h=m.map(function(c){return'<button onclick="pickC(\''+c.id+'\')">'+esc(c.name)+'</button>'}).join('');
+  if(v&&!m.length)h='<span class="mut">Client nou. Se salvează în listă.</span>'}
+ box.innerHTML=h}
+function pickC(id){var c=S.clients.filter(function(x){return x.id==id})[0];if(!c)return;$('#f_c').value=c.name;sugg()}
 function stats(a,b){var o={};S.persons.forEach(function(p){o[p.id]={n:0,m:0,s:0}});
  S.items.forEach(function(i){if(i.type!='a'||i.date<a||i.date>b||!o[i.pid])return;var x=o[i.pid];x.n++;x.m+=i.dur;x.s+=+i.price||0});return o}
 function vEarn(){
@@ -232,7 +276,7 @@ function doIm(){var v=($('#it').value||'').replace(/\s+/g,''),m=$('#bm');
  var o;try{o=JSON.parse(decodeURIComponent(escape(atob(v.slice(10)))))}catch(e){m.textContent='Codul este incomplet sau deteriorat. Copiază-l din nou.';return}
  if(!o||!o.persons||!o.persons.length||!o.items){m.textContent='Codul nu conține date Pronails.';return}
  if(!impOk){impOk=true;m.textContent='Datele de pe acest telefon vor fi înlocuite cu '+o.items.length+' programări/pauze și '+o.persons.length+' persoane. Apasă din nou Importă datele ca să confirmi.';return}
- S=o;save();fp='';impOk=false;render();$('#bk').innerHTML='<div class="mut">Date importate: '+S.items.length+' programări/pauze și '+S.persons.length+' persoane.</div>';}
+ S=o;if(!S.clients)S.clients=[];save();fp='';impOk=false;render();$('#bk').innerHTML='<div class="mut">Date importate: '+S.items.length+' programări/pauze și '+S.persons.length+' persoane.</div>';}
 function renameP(id,v){S.persons.forEach(function(p){if(p.id==id)p.name=v.trim()||p.name});save();render()}
 function addP(){var v=$('#np').value.trim();if(!v)return;S.persons.push({id:uid(),name:v});save();render()}
 function delP(id){
@@ -248,13 +292,13 @@ function openF(type,id,st){
  var po=(type=='b'?'<option value="">Toate persoanele</option>':'')+S.persons.map(function(p){return'<option value="'+p.id+'"'+(v.pid==p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
  var h='<h2>'+(ed?'Modifică ':'')+(type=='b'?'pauza':'programarea')+'</h2>';
  h+='<label>Persoană</label><select id="f_p">'+po+'</select>';
- if(type=='a')h+='<label>Client</label><input id="f_c" value="'+esc(v.client)+'" placeholder="Nume client">';
+ if(type=='a')h+='<label>Client</label><input id="f_c" value="'+esc(v.client)+'" placeholder="Nume client" autocomplete="off" oninput="sugg()"><div class="du al" id="f_cs"></div>';
  h+='<div class="row"><div><label>Data</label><input type="date" id="f_d" value="'+v.date+'"></div><div><label>Ora de start</label><input type="time" id="f_s" value="'+tm(v.start)+'" oninput="upd()"></div></div>';
  h+='<label>Durată (minute)</label><input type="number" id="f_u" min="5" step="5" inputmode="numeric" value="'+v.dur+'" oninput="upd()"><div class="du">'+[15,30,45,60,90,120].map(function(m){return'<button onclick="setU('+m+')">'+m+'</button>'}).join('')+'</div><div class="end" id="f_e"></div>';
  if(type=='a')h+='<label>Preț (lei)</label><input type="number" id="f_r" min="0" step="any" inputmode="decimal" value="'+esc(v.price)+'" placeholder="0">';
  h+='<label>'+(type=='b'?'Motiv (opțional)':'Serviciu / notă (opțional)')+'</label><input id="f_n" value="'+esc(v.note)+'" placeholder="'+(type=='b'?'ex. masă':'ex. tuns')+'">';
  h+='<div id="f_w" class="warn"></div><div class="acts">'+(ed?'<button class="del" onclick="delI()">Șterge</button>':'<button onclick="closeF()">Anulează</button>')+'<button class="ok" onclick="saveI(\''+type+'\')">Salvează</button></div>';
- $('#sheet').innerHTML=h;$('#mod').className='mod on';upd()}
+ $('#sheet').innerHTML=h;$('#mod').className='mod on';upd();if(type=='a')sugg()}
 function setU(m){$('#f_u').value=m;upd()}
 function upd(){var s=pm($('#f_s').value),u=+$('#f_u').value||0;$('#f_e').textContent=u?'Se termină la '+tm(s+u)+' ('+hrs(u)+')':''}
 function closeF(){$('#mod').className='mod'}
@@ -262,9 +306,11 @@ $('#mod').onclick=function(e){if(e.target==this)closeF()};
 function saveI(type){
  var u=+$('#f_u').value,d=$('#f_d').value,s=pm($('#f_s').value),pid=$('#f_p').value;
  if(!d||!$('#f_s').value||!(u>0)){$('#f_w').textContent='Completează data, ora și durata.';return}
- var it={id:ed?ed.id:uid(),type:type,pid:pid,date:d,start:s,dur:u,price:type=='a'?(+$('#f_r').value||0):0,client:type=='a'?$('#f_c').value.trim():'',note:$('#f_n').value.trim()};
+ var cn=type=='a'?$('#f_c').value.trim():'';
+ var it={id:ed?ed.id:uid(),type:type,pid:pid,date:d,start:s,dur:u,price:type=='a'?(+$('#f_r').value||0):0,client:cn,cid:'',note:$('#f_n').value.trim()};
  var ov=S.items.filter(function(o){return o.id!=it.id&&o.date==d&&(o.pid==''||pid==''||o.pid==pid)&&s<o.start+o.dur&&o.start<s+u});
  if(ov.length&&!warned){warned=true;var o=ov[0];$('#f_w').textContent='Se suprapune cu '+(o.type=='b'?'pauza':(o.client||'o programare'))+' ('+tm(o.start)+'–'+tm(o.start+o.dur)+'). Apasă din nou Salvează dacă e în regulă.';return}
+ if(cn){var c=findC(cn);if(!c){c={id:uid(),name:cn,phone:''};S.clients.push(c)}it.cid=c.id;it.client=c.name}
  if(ed)S.items=S.items.map(function(o){return o.id==it.id?it:o});else S.items.push(it);
  day=d;save();closeF();render()}
 function delI(){S.items=S.items.filter(function(o){return o.id!=ed.id});save();closeF();render()}
