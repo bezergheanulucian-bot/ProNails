@@ -73,6 +73,19 @@ textarea{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:var(
 .cr .mid{flex:1;min-width:0}.cr small{display:block;color:var(--mut)}.cr .pr{font-weight:700;color:var(--pri);white-space:nowrap}
 .hi{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
 .du.al{align-items:center}
+.sh{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;justify-content:space-between;align-items:center;margin:-16px -16px 6px;padding:16px 16px 8px}
+.sh h2{margin:0}
+.xb{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;padding:0}
+.nx{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14px;cursor:pointer}
+.nx .nh{margin-bottom:2px;font-size:15px}
+.nx.hot{border:2px solid var(--gold);border-left:5px solid var(--gold)}
+.nr{padding:8px 0;border-top:1px solid var(--line);margin-top:6px}
+.sg{margin-top:6px}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:4px;cursor:pointer}
+.sr small{color:var(--mut);white-space:nowrap}
+.du button.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;text-align:left;min-height:46px}
+.row.ac{align-items:center}
 select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;width:100%}
 .bn{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 6px);z-index:3}
 .bn button{flex:1;border:0;background:none;color:var(--mut);font:600 12px inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
@@ -106,7 +119,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <script>
 var S={persons:[],items:[],clients:[]},tab='p',mode='d',day=iso(new Date()),fp='',per='d',cday=iso(new Date()),ed=null,warned=false,HP=64,HUE=[170,30,265,350,205,48,120,310];
 try{var r=localStorage.getItem('prog_v1');if(r)S=JSON.parse(r)}catch(e){}
-if(!S.clients)S.clients=[];
+if(!S.clients)S.clients=[];if(!S.agenda)S.agenda=[];
 if(!S.persons.length){S.persons.push({id:'p1',name:'Eu'});save()}
 function save(){try{localStorage.setItem('prog_v1',JSON.stringify(S))}catch(e){}}
 function $(s){return document.querySelector(s)}
@@ -169,6 +182,25 @@ function vMonth(){
  h+='<p class="mut">Încărcarea = timpul programat împărțit la programul de lucru, fără pauze. Programul îl setezi în tab-ul Persoane.</p>';
  return h}
 function setCfg(){var a=pm($('#ws').value),b=pm($('#we').value);if(b>a){S.cfg={ws:a,we:b};save()}}
+var DEFMSG='Bună ziua, {nume}! Vă reamintesc că aveți programare mâine, {zi}, la ora {ora} ({serviciu}). Vă rog să confirmați. Mulțumesc!';
+function clientOf(i){return i.cid?S.clients.filter(function(c){return c.id==i.cid})[0]:findC(i.client)}
+function cfMsg(i){var tx=(S.msg||DEFMSG).replace(/\{nume\}/g,(i.client||'').trim()).replace(/\{zi\}/g,pd(i.date).toLocaleDateString('ro-RO',{weekday:'long'})).replace(/\{data\}/g,fd(i.date)).replace(/\{ora\}/g,tm(i.start)).replace(/\{serviciu\}/g,i.svc||'');
+ return tx.replace(/\s*\(\s*\)/g,'').replace(/,\s*!/g,'!').replace(/\s{2,}/g,' ').trim()}
+function mkSent(id){S.items.forEach(function(i){if(i.id==id)i.cf=true});save();setTimeout(function(){if(tab=='p')render()},500)}
+function togCf(id){S.items.forEach(function(i){if(i.id==id)i.cf=!i.cf});save();render()}
+function setMsg(){S.msg=$('#mt').value.trim()==DEFMSG?'':$('#mt').value;save()}
+function resetMsg(){S.msg='';save();render()}
+function nxH(today){var t1=addD(today,1),TL=S.items.filter(function(i){return i.date==t1&&i.type=='a'&&(!fp||i.pid==fp)}).sort(function(a,b){return a.start-b.start});
+ if(!TL.length)return'';
+ var sent=0,tt=0;TL.forEach(function(i){if(i.cf)sent++;tt+=+i.price||0});
+ var hr=new Date().getHours(),hot=hr>=18&&hr<21&&sent<TL.length;
+ var h='<div class="nx'+(hot?' hot':'')+'"><div class="nh" onclick="day=\''+t1+'\';render()"><b>Mâine</b>, '+pd(t1).toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'})+' · '+TL.length+' prog. · '+money(tt)+'</div><div class="mut">Confirmări trimise: '+sent+' din '+TL.length+'</div>';
+ TL.forEach(function(i){var c=clientOf(i),p=c&&c.phone?c.phone:'',m=encodeURIComponent(cfMsg(i));
+  h+='<div class="nr"><div>'+tm(i.start)+' · '+esc(i.client||'Fără nume')+(i.svc?' · '+esc(i.svc):'')+'</div><div class="du al" style="margin-top:4px">';
+  if(p)h+='<a class="lk" target="_blank" rel="noopener" href="https://wa.me/'+waNum(p)+'?text='+m+'" onclick="mkSent(\''+i.id+'\')">WhatsApp</a><a class="lk" href="sms:'+esc(p.replace(/[^\d+]/g,''))+'&body='+m+'" onclick="mkSent(\''+i.id+'\')">SMS</a>';
+  else h+='<button onclick="openF(\'a\',\''+i.id+'\')">Adaugă telefon</button>';
+  h+='<button class="'+(i.cf?'on':'')+'" onclick="togCf(\''+i.id+'\')">'+(i.cf?'✓ Trimis':'Marchează trimis')+'</button></div></div>'});
+ return h+'</div>'}
 function vDay(){
  var today=iso(new Date()),mo=monday(day),dn='LMMJVSD';
  var h=seg2()+'<div class="hd"><button class="ib" onclick="day=addD(day,-7);render()">‹</button><div class="t">'+pd(day).toLocaleDateString('ro-RO',{month:'long',year:'numeric'})+'</div><button class="sm" onclick="day=iso(new Date());render()">Azi</button><button class="ib" onclick="day=addD(day,7);render()">›</button></div>';
@@ -179,6 +211,7 @@ function vDay(){
  if(S.persons.length>1){h+='<div class="chips"><button class="'+(fp==''?'on':'')+'" onclick="fp=\'\';render()">Toți</button>'+S.persons.map(function(p){return'<button class="'+(fp==p.id?'on':'')+'" onclick="fp=\''+p.id+'\';render()"><span class="dot" style="--h:'+hue(p.id)+'"></span>'+esc(p.name)+'</button>'}).join('')+'</div>'}
  var L=S.items.filter(function(i){return i.date==day&&(!fp||i.pid==fp||i.pid=='')}).sort(function(a,b){return a.start-b.start||b.dur-a.dur});
  var A=L.filter(function(i){return i.type=='a'}),tot=0;A.forEach(function(i){tot+=+i.price||0});
+ h+=(day==today?nxH(today):'');
  h+='<div class="sum"><span>'+fmtDay(day)+'</span><span><b>'+money(tot)+'</b> · '+A.length+' prog.</span></div>';
  var s0=480,e0=1200;L.forEach(function(i){s0=Math.min(s0,i.start);e0=Math.max(e0,i.start+i.dur)});
  var H0=Math.floor(s0/60),H1=Math.min(24,Math.ceil(e0/60)),n=H1-H0;
@@ -189,7 +222,7 @@ function vDay(){
   var wd='calc((100% - 48px) / '+w.n+')',lf='calc(48px + (100% - 48px) * '+w.l+' / '+w.n+')';
   var big=ht>=46,t=tm(i.start)+'–'+tm(i.start+i.dur);
   if(i.type=='b')h+='<div class="card b" data-id="'+i.id+'" style="top:'+top+'px;height:'+ht+'px;left:'+lf+';width:'+wd+'"><div class="l1"><span>'+esc(i.note||'Pauză')+'</span></div>'+(big?'<div class="l2">'+t+(i.pid?' · '+esc(pname(i.pid)):'')+'</div>':'')+'</div>';
-  else h+='<div class="card" data-id="'+i.id+'" style="--h:'+hue(i.pid)+';top:'+top+'px;height:'+ht+'px;left:'+lf+';width:'+wd+'"><div class="l1"><span>'+esc(i.client||'Fără nume')+'</span><span>'+money(+i.price||0)+'</span></div>'+(big?'<div class="l2">'+t+(i.note?' · '+esc(i.note):'')+'</div>':'')+'</div>'});
+  else h+='<div class="card" data-id="'+i.id+'" style="--h:'+hue(i.pid)+';top:'+top+'px;height:'+ht+'px;left:'+lf+';width:'+wd+'"><div class="l1"><span>'+esc(i.client||'Fără nume')+(!big&&i.svc?' · '+esc(i.svc):'')+'</span><span>'+money(+i.price||0)+'</span></div>'+(big?'<div class="l2">'+t+(i.svc?' · '+esc(i.svc):'')+(i.note?' · '+esc(i.note):'')+'</div>':'')+'</div>'});
  if(day==today){var nw=new Date(),mn=nw.getHours()*60+nw.getMinutes();if(mn>=H0*60&&mn<=H1*60)h+='<div class="now" style="top:'+((mn-H0*60)/60*HP)+'px"></div>'}
  h+='</div>';
  if(!L.length)h+='<div class="empty">Nicio programare. Atinge o oră sau apasă + ca să adaugi.</div>';
@@ -210,21 +243,21 @@ function findC(n){n=(n||'').trim().toLowerCase();return S.clients.filter(functio
 function matchI(i,c){return i.type=='a'&&(i.cid?i.cid==c.id:!!(i.client&&i.client.trim().toLowerCase()==c.name.toLowerCase()))}
 function cstats(c){var n=0,s=0,last='';S.items.forEach(function(i){if(!matchI(i,c))return;n++;s+=+i.price||0;if(i.date>last)last=i.date});return{n:n,s:s,last:last}}
 function waNum(p){var d=String(p||'').replace(/\D/g,'');if(d.indexOf('00')==0)d=d.slice(2);else if(d.charAt(0)=='0')d='40'+d.slice(1);return d}
-function contactH(c){if(!c.phone)return'';return'<a class="lk" href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'">Sună</a><a class="lk" href="https://wa.me/'+waNum(c.phone)+'">WhatsApp</a><span class="mut">'+esc(c.phone)+'</span>'}
+function contactH(c){if(!c.phone)return'';return'<a class="lk" href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'">Sună</a><a class="lk" target="_blank" rel="noopener" href="https://wa.me/'+waNum(c.phone)+'">WhatsApp</a><span class="mut">'+esc(c.phone)+'</span>'}
 function fd(d){return d?pd(d).toLocaleDateString('ro-RO',{day:'numeric',month:'short',year:'numeric'}):'–'}
-function vCli(){return'<div class="hd"><div class="t">Clienți</div><button class="sm" onclick="openC(\'\')">+ Client nou</button></div><input id="cs" placeholder="Caută client" value="'+esc(cq)+'" oninput="cq=this.value;listC()"><div id="cl">'+clH()+'</div>'}
+function vCli(){return'<div class="hd"><div class="t">Clienți</div><button class="sm" onclick="openC(\'\')">+ Client nou</button></div><input id="cs" placeholder="Caută client" value="'+esc(cq)+'" oninput="cq=this.value;listC()"><div class="du al" style="margin-bottom:4px"><button onclick="$(\'#vf\').click()">Importă agenda (.vcf)</button></div><input type="file" id="vf" accept=".vcf,text/vcard,text/x-vcard" style="display:none" onchange="impVcf(this)"><div class="mut" id="vm">'+agTxt()+'</div><div id="cl">'+clH()+'</div>'}
 function listC(){$('#cl').innerHTML=clH()}
 function clH(){var q=cq.trim().toLowerCase(),L=S.clients.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.phone||'').indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name,'ro')});
  if(!L.length)return'<div class="empty">'+(S.clients.length?'Niciun client găsit.':'Încă nu ai clienți. Se adaugă automat când faci o programare, sau cu + Client nou.')+'</div>';
  return L.map(function(c){var st=cstats(c);return'<div class="cr" onclick="openC(\''+c.id+'\')"><div class="mid"><b>'+esc(c.name)+'</b><small>'+(c.phone?esc(c.phone)+' · ':'')+st.n+' vizite'+(st.last?' · ultima '+fd(st.last):'')+'</small></div><div class="pr">'+money(st.s)+'</div></div>'}).join('')}
 function openC(id){ec=id?S.clients.filter(function(c){return c.id==id})[0]:null;dcf=false;
  var c=ec||{name:'',phone:''};
- var h='<h2>'+(ec?'Client':'Client nou')+'</h2><label>Nume</label><input id="c_n" value="'+esc(c.name)+'" placeholder="Nume client"><label>Telefon</label><input id="c_p" type="tel" inputmode="tel" value="'+esc(c.phone)+'" placeholder="07xx xxx xxx">';
+ var h=sheetHd(ec?'Client':'Client nou')+'<label>Nume</label><div class="row ac"><input id="c_n" value="'+esc(c.name)+'" placeholder="Nume client"><button class="sm" style="flex:0 0 auto" onclick="fromAgenda(\'c\')">Din agendă</button></div><label>Telefon</label><input id="c_p" type="tel" inputmode="tel" value="'+esc(c.phone)+'" placeholder="07xx xxx xxx">';
  if(ec){var st=cstats(ec);
   h+='<div class="du al" style="margin-top:10px">'+contactH(ec)+'</div>';
   h+='<div class="sum" style="margin-top:14px"><span>Vizite</span><b>'+st.n+'</b></div><div class="sum"><span>Total plătit</span><b>'+money(st.s)+'</b></div><div class="sum"><span>Ultima vizită</span><b>'+fd(st.last)+'</b></div>';
   var hist=S.items.filter(function(i){return matchI(i,ec)}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.start-a.start}).slice(0,15);
-  if(hist.length)h+='<label>Ultimele programări</label>'+hist.map(function(i){return'<div class="hi"><span>'+fd(i.date)+' · '+tm(i.start)+' · '+esc(pname(i.pid))+(i.note?' · '+esc(i.note):'')+'</span><b>'+money(+i.price||0)+'</b></div>'}).join('')}
+  if(hist.length)h+='<label>Ultimele programări</label>'+hist.map(function(i){return'<div class="hi"><span>'+fd(i.date)+' · '+tm(i.start)+' · '+esc(pname(i.pid))+(i.svc?' · '+esc(i.svc):'')+(i.note?' · '+esc(i.note):'')+'</span><b>'+money(+i.price||0)+'</b></div>'}).join('')}
  h+='<div id="c_w" class="warn"></div><div class="acts">'+(ec?'<button class="del" onclick="delC()">Șterge</button>':'<button onclick="closeF()">Anulează</button>')+'<button class="ok" onclick="saveC()">Salvează</button></div>';
  $('#sheet').innerHTML=h;$('#mod').className='mod on'}
 function saveC(){var n=$('#c_n').value.trim(),p=$('#c_p').value.trim();
@@ -235,14 +268,63 @@ function saveC(){var n=$('#c_n').value.trim(),p=$('#c_p').value.trim();
  save();closeF();render()}
 function delC(){if(!dcf){dcf=true;$('#c_w').textContent='Apasă din nou Șterge ca să confirmi. Programările rămân în calendar.';return}
  S.items.forEach(function(i){if(i.cid==ec.id)i.cid=''});S.clients=S.clients.filter(function(c){return c.id!=ec.id});save();closeF();render()}
-function sugg(){var box=$('#f_cs');if(!box)return;var v=$('#f_c').value.trim().toLowerCase(),ex=findC(v),h='';selC=ex?ex.id:'';
- if(ex)h=contactH(ex);
- else{var m=S.clients.filter(function(c){return !v||c.name.toLowerCase().indexOf(v)>=0});
-  if(!v)m=m.map(function(c){return{c:c,n:cstats(c).n}}).sort(function(a,b){return b.n-a.n}).map(function(x){return x.c});
-  m=m.slice(0,6);h=m.map(function(c){return'<button onclick="pickC(\''+c.id+'\')">'+esc(c.name)+'</button>'}).join('');
-  if(v&&!m.length)h='<span class="mut">Client nou. Se salvează în listă.</span>'}
+var SERV=['Întreținere','Semi cu apex','Construcție','Pedichiură','Slim','Reparație','Demontare'],selS='';
+function sheetHd(x){return'<div class="sh"><h2>'+x+'</h2><button class="xb" aria-label="Închide" onclick="closeF()">✕</button></div>'}
+function chipsS(sel){return SERV.map(function(s){return'<button class="'+(s==sel?'on':'')+'" onclick="pickS(this)">'+s+'</button>'}).join('')}
+function pickS(b){var s=b.textContent;selS=selS==s?'':s;var all=b.parentNode.querySelectorAll('button');for(var k=0;k<all.length;k++)all[k].className=all[k].textContent==selS?'on':''}
+var NOCP=!(navigator.contacts&&navigator.contacts.select);
+function parseVcf(t){var out=[];String(t).split(/BEGIN:VCARD/i).slice(1).forEach(function(b){var n='',p='',fn=b.match(/^FN[^:\n]*:(.*)$/im);if(fn)n=fn[1].trim();
+ if(!n){var nn=b.match(/^N[^:\n]*:(.*)$/im);if(nn)n=nn[1].split(';').reverse().join(' ').replace(/\s+/g,' ').trim()}
+ var tl=b.match(/^(?:item\d+\.)?TEL[^:\n]*:(.*)$/im);if(tl)p=tl[1].replace(/[\s().\-]/g,'');
+ if(n)out.push({name:n,phone:p})});return out}
+function parseContact(t){t=String(t||'');
+ if(/BEGIN:VCARD/i.test(t)){var v=parseVcf(t);if(v.length)return v[0]}
+ var lines=t.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean),ph='',nm='',m=t.match(/\+?\d[\d\s().\-]{6,}\d/);
+ if(m)ph=m[0].replace(/[\s().\-]/g,'');
+ for(var i=0;i<lines.length;i++){if(!/\d{5,}/.test(lines[i].replace(/[\s().\-]/g,''))&&lines[i].length<=60){nm=lines[i];break}}
+ return{name:nm,phone:ph}}
+function agendaHelp(ctx){var el=$(ctx=='f'?'#f_w':'#c_w');if(el)el.textContent='Nu am găsit un contact copiat. Deschide Contacte, ține apăsat pe contact, alege Copiază, apoi revino și apasă din nou Din agendă.'}
+function setContact(ctx,n,p){
+ if(ctx=='f'){if(n)$('#f_c').value=n;if(p)$('#f_t').value=p;sugg();phUp();var w=$('#f_w');if(w)w.textContent=''}
+ else{if(n)$('#c_n').value=n;if(p)$('#c_p').value=p;var w2=$('#c_w');if(w2)w2.textContent=''}}
+function fromAgenda(ctx){
+ if(navigator.contacts&&navigator.contacts.select){
+  navigator.contacts.select(['name','tel'],{multiple:false}).then(function(r){if(r&&r[0])setContact(ctx,(r[0].name||[])[0]||'',(r[0].tel||[])[0]||'')}).catch(function(){});return}
+ if(navigator.clipboard&&navigator.clipboard.readText){
+  navigator.clipboard.readText().then(function(t){var c=parseContact(t);if(c.phone)setContact(ctx,c.name,c.phone);else agendaHelp(ctx)}).catch(function(){agendaHelp(ctx)});return}
+ agendaHelp(ctx)}
+function phUp(){var box=$('#f_ph'),tf=$('#f_t');if(!box||!tf)return;var p=tf.value.trim();
+ if(!p){box.innerHTML='';return}
+ var n=$('#f_c').value.trim(),d=$('#f_d').value,s=$('#f_s').value;
+ var tx='Bună ziua'+(n?', '+n:'')+'! Vă reamintesc programarea din '+fd(d)+(s?' la '+s:'')+'.';
+ box.innerHTML='<a class="lk" href="tel:'+esc(p.replace(/[^\d+]/g,''))+'">Sună</a><a class="lk" target="_blank" rel="noopener" href="https://wa.me/'+waNum(p)+'?text='+encodeURIComponent(tx)+'">WhatsApp</a>'}
+function agTxt(){var n=(S.agenda||[]).length;return n?'Agenda importată: '+n+' contacte, folosite la sugestii. <span style="text-decoration:underline;cursor:pointer" onclick="clrAg()">Șterge agenda</span>':'Importă agenda ca să primești sugestii de nume și telefon când scrii.'}
+function clrAg(){if(!agc){agc=true;$('#vm').textContent='Apasă din nou Șterge agenda ca să confirmi. Clienții și programările rămân.';$('#vm').innerHTML+=' <span style="text-decoration:underline;cursor:pointer" onclick="clrAg()">Șterge agenda</span>';return}
+ agc=false;S.agenda=[];save();render()}
+function impVcf(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){var L=parseVcf(r.result),add=0,have={};S.agenda=S.agenda||[];
+  S.agenda.forEach(function(a){have[norm(a.n)+'|'+a.p]=1});
+  L.forEach(function(x){var k=norm(x.name)+'|'+x.phone;if(!have[k]){S.agenda.push({n:x.name,p:x.phone});have[k]=1;add++}});
+  save();agc=false;render();var m=$('#vm');if(m)m.textContent=L.length?'Importate '+add+' contacte noi. În total: '+S.agenda.length+'.':'Nu am găsit contacte în fișier.'};
+ r.readAsText(f)}
+var sgL=[],agc=false;
+function norm(s){s=String(s||'').toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return s}
+function sugg(){var box=$('#f_cs');if(!box)return;var raw=$('#f_c').value.trim(),v=norm(raw),ex=findC(raw),h='';selC=ex?ex.id:'';sgL=[];
+ var tf=$('#f_t'),ea=null;
+ if(!ex&&v)(S.agenda||[]).forEach(function(a){if(!ea&&norm(a.n)==v)ea=a});
+ if(ex||ea){var ph=ex?ex.phone:ea.p;if(tf&&!tf.value&&ph)tf.value=ph;box.innerHTML='';return}
+ var seen={},cl=S.clients.filter(function(c){return !v||norm(c.name).indexOf(v)>=0});
+ if(!v)cl=cl.map(function(c){return{c:c,n:cstats(c).n}}).sort(function(a,b){return b.n-a.n}).map(function(x){return x.c});
+ else cl.sort(function(a,b){return(norm(a.name).indexOf(v)==0?0:1)-(norm(b.name).indexOf(v)==0?0:1)});
+ cl.slice(0,6).forEach(function(c){sgL.push({n:c.name,p:c.phone||'',t:'c'});seen[norm(c.name)]=1});
+ if(v){var am=[];(S.agenda||[]).forEach(function(a){var k=norm(a.n);if(!seen[k]&&k.indexOf(v)>=0){am.push(a);seen[k]=1}});
+  am.sort(function(a,b){return(norm(a.n).indexOf(v)==0?0:1)-(norm(b.n).indexOf(v)==0?0:1)});
+  am.slice(0,Math.max(0,8-sgL.length)).forEach(function(a){sgL.push({n:a.n,p:a.p,t:'a'})})}
+ h=sgL.map(function(x,k){return'<div class="sr" onclick="pickSg('+k+')"><span>'+esc(x.n)+'</span><small>'+esc(x.p)+(x.t=='a'?(x.p?' · ':'')+'agendă':'')+'</small></div>'}).join('');
+ if(v&&!sgL.length)h='<span class="mut">Client nou. Se salvează în listă.</span>';
  box.innerHTML=h}
-function pickC(id){var c=S.clients.filter(function(x){return x.id==id})[0];if(!c)return;$('#f_c').value=c.name;sugg()}
+function pickSg(k){var x=sgL[k];if(!x)return;$('#f_c').value=x.n;$('#f_t').value=x.p||'';sugg();phUp()}
+function pickC(id){var c=S.clients.filter(function(x){return x.id==id})[0];if(!c)return;$('#f_c').value=c.name;$('#f_t').value=c.phone||'';sugg();phUp()}
 function stats(a,b){var o={};S.persons.forEach(function(p){o[p.id]={n:0,m:0,s:0}});
  S.items.forEach(function(i){if(i.type!='a'||i.date<a||i.date>b||!o[i.pid])return;var x=o[i.pid];x.n++;x.m+=i.dur;x.s+=+i.price||0});return o}
 function vEarn(){
@@ -259,6 +341,7 @@ function vPers(){
  S.persons.forEach(function(p){h+='<div class="pp"><span class="dot" style="--h:'+hue(p.id)+'"></span><input value="'+esc(p.name)+'" onchange="renameP(\''+p.id+'\',this.value)"><button onclick="delP(\''+p.id+'\')">Șterge</button></div>'});
  h+='<div class="pp"><input id="np" placeholder="Nume persoană nouă"><button style="color:var(--pri)" onclick="addP()">Adaugă</button></div><div id="pmsg" class="warn"></div>';
  h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Program de lucru</div></div><div class="row"><div><label>De la</label><input type="time" id="ws" value="'+tm(cfg().ws)+'" onchange="setCfg()"></div><div><label>Până la</label><input type="time" id="we" value="'+tm(cfg().we)+'" onchange="setCfg()"></div></div><p class="mut">Se folosește pentru gradul de încărcare din vederea Lună.</p>';
+ h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Mesaj de confirmare</div></div><textarea id="mt" style="height:110px;font:15px system-ui,sans-serif" onchange="setMsg()">'+esc(S.msg||DEFMSG)+'</textarea><p class="mut">Poți folosi {nume}, {zi}, {data}, {ora}, {serviciu}. Mesajul apare în cardul Mâine din Calendar, cu butoane WhatsApp și SMS pentru fiecare client.</p><div class="seg"><button onclick="resetMsg()">Revino la mesajul implicit</button></div><p class="mut">Notificare: aplicația nu poate suna singură când e închisă. Setează un memento zilnic la 18:00 în aplicația Mementouri, iar când îl primești deschide Pronails.</p>';
  h+='<p class="mut">Datele sunt salvate doar pe acest telefon.</p>';
  h+='<div class="hd" style="padding-top:20px"><div class="t" style="font-size:18px">Mutare pe alt telefon</div></div>';
  h+='<p class="mut">Creează un cod, trimite-l ție (Notițe, WhatsApp, e-mail), apoi lipește-l la Importă în Pronails pe telefonul nou. Fă un cod și din când în când, ca rezervă.</p>';
@@ -276,7 +359,7 @@ function doIm(){var v=($('#it').value||'').replace(/\s+/g,''),m=$('#bm');
  var o;try{o=JSON.parse(decodeURIComponent(escape(atob(v.slice(10)))))}catch(e){m.textContent='Codul este incomplet sau deteriorat. Copiază-l din nou.';return}
  if(!o||!o.persons||!o.persons.length||!o.items){m.textContent='Codul nu conține date Pronails.';return}
  if(!impOk){impOk=true;m.textContent='Datele de pe acest telefon vor fi înlocuite cu '+o.items.length+' programări/pauze și '+o.persons.length+' persoane. Apasă din nou Importă datele ca să confirmi.';return}
- S=o;if(!S.clients)S.clients=[];save();fp='';impOk=false;render();$('#bk').innerHTML='<div class="mut">Date importate: '+S.items.length+' programări/pauze și '+S.persons.length+' persoane.</div>';}
+ S=o;if(!S.clients)S.clients=[];if(!S.agenda)S.agenda=[];save();fp='';impOk=false;render();$('#bk').innerHTML='<div class="mut">Date importate: '+S.items.length+' programări/pauze și '+S.persons.length+' persoane.</div>';}
 function renameP(id,v){S.persons.forEach(function(p){if(p.id==id)p.name=v.trim()||p.name});save();render()}
 function addP(){var v=$('#np').value.trim();if(!v)return;S.persons.push({id:uid(),name:v});save();render()}
 function delP(id){
@@ -290,15 +373,19 @@ function openF(type,id,st){
  ed=id?S.items.filter(function(i){return i.id==id})[0]:null;warned=false;
  var v=ed||{type:type,pid:type=='b'?'':(fp||S.persons[0].id),date:day,start:st==null?540:st,dur:type=='b'?15:30,price:'',client:'',note:''};
  var po=(type=='b'?'<option value="">Toate persoanele</option>':'')+S.persons.map(function(p){return'<option value="'+p.id+'"'+(v.pid==p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
- var h='<h2>'+(ed?'Modifică ':'')+(type=='b'?'pauza':'programarea')+'</h2>';
+ selS=v.svc||'';var h=sheetHd((ed?'Modifică ':'')+(type=='b'?'pauza':'programarea'));
  h+='<label>Persoană</label><select id="f_p">'+po+'</select>';
- if(type=='a')h+='<label>Client</label><input id="f_c" value="'+esc(v.client)+'" placeholder="Nume client" autocomplete="off" oninput="sugg()"><div class="du al" id="f_cs"></div>';
- h+='<div class="row"><div><label>Data</label><input type="date" id="f_d" value="'+v.date+'"></div><div><label>Ora de start</label><input type="time" id="f_s" value="'+tm(v.start)+'" oninput="upd()"></div></div>';
+ if(type=='a'){var pc=v.cid?S.clients.filter(function(c){return c.id==v.cid})[0]:findC(v.client);
+  h+='<label>Client</label><div class="row ac"><input id="f_c" value="'+esc(v.client)+'" placeholder="Nume client" autocomplete="off" oninput="sugg();phUp()"><button class="sm" style="flex:0 0 auto" onclick="fromAgenda(\'f\')">Din agendă</button></div><div class="sg" id="f_cs"></div>';
+  h+='<label>Telefon</label><input id="f_t" type="tel" inputmode="tel" value="'+esc(pc?pc.phone:'')+'" placeholder="07xx xxx xxx" oninput="phUp()"><div class="du al" id="f_ph"></div>';
+  if(NOCP)h+='<div class="mut" style="margin-top:6px">Din agendă: în Contacte ține apăsat pe contact, alege Copiază, apoi apasă butonul.</div>'}
+ h+='<div class="row"><div><label>Data</label><input type="date" id="f_d" value="'+v.date+'" oninput="phUp()"></div><div><label>Ora de start</label><input type="time" id="f_s" value="'+tm(v.start)+'" oninput="upd();phUp()"></div></div>';
  h+='<label>Durată (minute)</label><input type="number" id="f_u" min="5" step="5" inputmode="numeric" value="'+v.dur+'" oninput="upd()"><div class="du">'+[15,30,45,60,90,120].map(function(m){return'<button onclick="setU('+m+')">'+m+'</button>'}).join('')+'</div><div class="end" id="f_e"></div>';
  if(type=='a')h+='<label>Preț (lei)</label><input type="number" id="f_r" min="0" step="any" inputmode="decimal" value="'+esc(v.price)+'" placeholder="0">';
- h+='<label>'+(type=='b'?'Motiv (opțional)':'Serviciu / notă (opțional)')+'</label><input id="f_n" value="'+esc(v.note)+'" placeholder="'+(type=='b'?'ex. masă':'ex. tuns')+'">';
+ if(type=='a')h+='<label>Serviciu</label><div class="du" id="f_sv">'+chipsS(selS)+'</div>';
+ h+='<label>'+(type=='b'?'Motiv (opțional)':'Notă (opțional)')+'</label><input id="f_n" value="'+esc(v.note)+'" placeholder="'+(type=='b'?'ex. masă':'ex. culoare, detalii')+'">';
  h+='<div id="f_w" class="warn"></div><div class="acts">'+(ed?'<button class="del" onclick="delI()">Șterge</button>':'<button onclick="closeF()">Anulează</button>')+'<button class="ok" onclick="saveI(\''+type+'\')">Salvează</button></div>';
- $('#sheet').innerHTML=h;$('#mod').className='mod on';upd();if(type=='a')sugg()}
+ $('#sheet').innerHTML=h;$('#mod').className='mod on';upd();if(type=='a'){sugg();phUp()}}
 function setU(m){$('#f_u').value=m;upd()}
 function upd(){var s=pm($('#f_s').value),u=+$('#f_u').value||0;$('#f_e').textContent=u?'Se termină la '+tm(s+u)+' ('+hrs(u)+')':''}
 function closeF(){$('#mod').className='mod'}
@@ -306,11 +393,13 @@ $('#mod').onclick=function(e){if(e.target==this)closeF()};
 function saveI(type){
  var u=+$('#f_u').value,d=$('#f_d').value,s=pm($('#f_s').value),pid=$('#f_p').value;
  if(!d||!$('#f_s').value||!(u>0)){$('#f_w').textContent='Completează data, ora și durata.';return}
- var cn=type=='a'?$('#f_c').value.trim():'';
- var it={id:ed?ed.id:uid(),type:type,pid:pid,date:d,start:s,dur:u,price:type=='a'?(+$('#f_r').value||0):0,client:cn,cid:'',note:$('#f_n').value.trim()};
+ var cn=type=='a'?$('#f_c').value.trim():'',ph=type=='a'?$('#f_t').value.trim():'';
+ if(ph&&!cn){$('#f_w').textContent='Scrie și numele clientului.';return}
+ var it={id:ed?ed.id:uid(),type:type,pid:pid,date:d,start:s,dur:u,price:type=='a'?(+$('#f_r').value||0):0,client:cn,cid:'',svc:type=='a'?selS:'',note:$('#f_n').value.trim()};
  var ov=S.items.filter(function(o){return o.id!=it.id&&o.date==d&&(o.pid==''||pid==''||o.pid==pid)&&s<o.start+o.dur&&o.start<s+u});
  if(ov.length&&!warned){warned=true;var o=ov[0];$('#f_w').textContent='Se suprapune cu '+(o.type=='b'?'pauza':(o.client||'o programare'))+' ('+tm(o.start)+'–'+tm(o.start+o.dur)+'). Apasă din nou Salvează dacă e în regulă.';return}
- if(cn){var c=findC(cn);if(!c){c={id:uid(),name:cn,phone:''};S.clients.push(c)}it.cid=c.id;it.client=c.name}
+ if(cn){var c=findC(cn);if(!c){c={id:uid(),name:cn,phone:ph};S.clients.push(c)}else if(ph&&c.phone!=ph)c.phone=ph;it.cid=c.id;it.client=c.name}
+ it.cf=(ed&&ed.date==d&&ed.start==s)?!!ed.cf:false;
  if(ed)S.items=S.items.map(function(o){return o.id==it.id?it:o});else S.items.push(it);
  day=d;save();closeF();render()}
 function delI(){S.items=S.items.filter(function(o){return o.id!=ed.id});save();closeF();render()}
