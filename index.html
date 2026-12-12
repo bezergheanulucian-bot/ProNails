@@ -78,6 +78,13 @@ textarea{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:var(
 .sh h2{margin:0}
 .xb{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;padding:0}
 .nx{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14px;cursor:pointer}
+.dbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:12px;background:var(--bg);padding:8px 2px;margin:6px 0 4px;border-bottom:1px solid var(--line)}
+.dbar .dd{display:flex;flex-direction:column;align-items:center;min-width:46px;line-height:1.05}
+.dbar .dd b{font-size:28px;font-weight:800}
+.dbar .dd small{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.04em}
+.dbar .dm{flex:1;color:var(--mut);font-size:14px;text-transform:capitalize}
+.dbar .ds{font-size:14px;color:var(--mut);text-align:right}.dbar .ds b{color:var(--ink)}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
 .hr.hf{border-top:1px dashed var(--line);opacity:.75}
 .hr:not(.hf) span{font-weight:600}
 .fab .mn button.bg{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-size:19px;padding:17px 32px}
@@ -218,7 +225,8 @@ function vDay(){
  var L=S.items.filter(function(i){return i.date==day&&(!fp||i.pid==fp||i.pid=='')}).sort(function(a,b){return a.start-b.start||b.dur-a.dur});
  var A=L.filter(function(i){return i.type=='a'}),tot=0;A.forEach(function(i){tot+=+i.price||0});
  h+=(day==today?bkBanner()+nxH(today):'');
- h+='<div class="sum"><span>'+fmtDay(day)+'</span><span><b>'+money(tot)+'</b> · '+A.length+' prog.</span></div>';
+ var dd=pd(day),wdn=['DUM.','LUN.','MAR.','MIE.','JOI','VIN.','SÂM.'][dd.getDay()];
+ h+='<div class="dbar"><div class="dd"><b>'+dd.getDate()+'</b><small>'+wdn+'</small></div><div class="dm">'+dd.toLocaleDateString('ro-RO',{month:'long',year:'numeric'})+'</div><div class="ds"><b>'+money(tot)+'</b> · '+A.length+' prog.</div></div>';
  var s0=420,e0=1200;L.forEach(function(i){s0=Math.min(s0,i.start);e0=Math.max(e0,i.start+i.dur)});
  var H0=Math.floor(s0/60),H1=Math.min(24,Math.ceil(e0/60)),n=H1-H0;
  h+='<div class="tl" id="tl" data-h0="'+H0+'" style="height:'+(n*HP)+'px">';
