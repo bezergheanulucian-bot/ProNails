@@ -41,6 +41,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-app
 .card{position:absolute;border-radius:10px;padding:4px 8px;overflow:hidden;background:hsl(var(--h),var(--cs),var(--cl));color:hsl(var(--h),30%,var(--ct));border-left:5px solid hsl(var(--h),60%,45%);font-size:14px;line-height:1.25;cursor:pointer}
 .card.b{background:repeating-linear-gradient(135deg,var(--brk),var(--brk) 7px,transparent 7px,transparent 14px),var(--card);border:1px dashed var(--brkt);border-left:5px solid var(--brkt);color:var(--brkt)}
 .card .l1{display:flex;justify-content:space-between;gap:6px;font-weight:700}
+.card .l1>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .l2{opacity:.8;font-size:12px}
 .now{position:absolute;left:44px;right:0;border-top:2px solid var(--danger);pointer-events:none}
 .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -189,7 +190,7 @@ function vMonth(){
 function setCfg(){var a=pm($('#ws').value),b=pm($('#we').value);if(b>a){S.cfg={ws:a,we:b};save()}}
 var DEFMSG='Bună ziua, {nume}! Vă reamintesc că aveți programare mâine, {zi}, la ora {ora} ({serviciu}). Vă rog să confirmați. Mulțumesc!';
 function clientOf(i){return i.cid?S.clients.filter(function(c){return c.id==i.cid})[0]:findC(i.client)}
-function cfMsg(i){var tx=(S.msg||DEFMSG).replace(/\{nume\}/g,(i.client||'').trim()).replace(/\{zi\}/g,pd(i.date).toLocaleDateString('ro-RO',{weekday:'long'})).replace(/\{data\}/g,fd(i.date)).replace(/\{ora\}/g,tm(i.start)).replace(/\{serviciu\}/g,i.svc||'');
+function cfMsg(i){var tx=(S.msg||DEFMSG).replace(/\{nume\}/g,(i.client||'').trim()).replace(/\{zi\}/g,pd(i.date).toLocaleDateString('ro-RO',{weekday:'long'})).replace(/\{data\}/g,fd(i.date)).replace(/\{ora\}/g,tm(i.start)).replace(/\{serviciu\}/g,(i.svc||'').replace(/ \+ /g,' și '));
  return tx.replace(/\s*\(\s*\)/g,'').replace(/,\s*!/g,'!').replace(/\s{2,}/g,' ').trim()}
 function mkSent(id){S.items.forEach(function(i){if(i.id==id)i.cf=true});save();setTimeout(function(){if(tab=='p')render()},500)}
 function togCf(id){S.items.forEach(function(i){if(i.id==id)i.cf=!i.cf});save();render()}
@@ -273,7 +274,7 @@ function saveC(){var n=$('#c_n').value.trim(),p=$('#c_p').value.trim();
  save();closeF();render()}
 function delC(){if(!dcf){dcf=true;$('#c_w').textContent='Apasă din nou Șterge ca să confirmi. Programările rămân în calendar.';return}
  S.items.forEach(function(i){if(i.cid==ec.id)i.cid=''});S.clients=S.clients.filter(function(c){return c.id!=ec.id});save();closeF();render()}
-var SERV=['Întreținere','Semi cu apex','Construcție','Pedichiură','Slim','Reparație','Demontare'],selS='';
+var SERV=['Întreținere','Semi cu apex','Construcție','Pedichiură','Slim','Reparație','Demontare'],selS=[];
 function dmy(d){return d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4):''}
 var curT='a';
 function dUp(){var t=$('#f_ti'),d=$('#f_d').value;if(t&&d)t.textContent=(curT=='b'?'Pauză ':'Programare ')+dmy(d);phUp()}
@@ -281,15 +282,16 @@ function sheetHd(x,id){return'<div class="sh"><h2'+(id?' id="'+id+'"':'')+'>'+x+
 var DEFSERV=[['Oja semipermanentă',130,120],['Întreținere scurte/medii',150,120],['Întreținere lungi',200,120],['Întreținere slim',170,120],['Construcție mărime mică',150,120],['Construcție mărime mare',170,120],['Construcție slim',200,120],['Pedichiură semipermanentă',130,60],['Demontare',50,50],['Semi cu apex','',90],['Reparație','',15]];
 function ensureSvc(){var ch=false;if(!S.services){S.services=DEFSERV.map(function(x){return{n:x[0],p:x[1],d:x[2]}});ch=true}
  S.services.forEach(function(s){if(s.d===undefined){var f=DEFSERV.filter(function(x){return x[0]==s.n})[0];s.d=f?f[2]:120;ch=true}});if(ch)save()}
-function chipsS(sel){ensureSvc();return S.services.map(function(s,i){return'<button class="'+(s.n==sel?'on':'')+'" onclick="pickS(this,'+i+')">'+esc(s.n)+'</button>'}).join('')}
+function chipsS(sel){ensureSvc();return S.services.map(function(s,i){return'<button class="'+(sel.indexOf(s.n)>=0?'on':'')+'" onclick="pickS(this,'+i+')">'+esc(s.n)+'</button>'}).join('')}
 function svN(i,v){if(S.services[i]&&v.trim()){S.services[i].n=v.trim();save()}}
 function svP(i,v){if(S.services[i]){S.services[i].p=v===''?'':+v;save()}}
 function svM(i,v){if(S.services[i]){S.services[i].d=v===''?120:+v;save()}}
 function svD(i){S.services.splice(i,1);save();render()}
 function svA(){var n=$('#sn').value.trim(),p=$('#sp').value,d=$('#sd').value;if(!n)return;S.services.push({n:n,p:p===''?'':+p,d:d===''?120:+d});save();render()}
-function pickS(b,i){var s=S.services[i];if(!s)return;var was=selS==s.n;selS=was?'':s.n;var all=b.parentNode.querySelectorAll('button');for(var k=0;k<all.length;k++)all[k].className=(k==i&&!was)?'on':'';
- if(!was&&s.p!==''&&s.p!=null&&+s.p>0){var pr=$('#f_r');if(pr)pr.value=s.p}
- if(!was&&+s.d>0){var du=$('#f_u');if(du){du.value=s.d;upd()}}}
+function pickS(b,i){var s=S.services[i];if(!s)return;var k=selS.indexOf(s.n);if(k>=0)selS.splice(k,1);else selS.push(s.n);
+ var all=b.parentNode.querySelectorAll('button');for(var q=0;q<all.length;q++)all[q].className=(S.services[q]&&selS.indexOf(S.services[q].n)>=0)?'on':'';
+ var pr=0,du=0;selS.forEach(function(n){var f=S.services.filter(function(x){return x.n==n})[0];if(f){if(+f.p>0)pr+=+f.p;if(+f.d>0)du+=+f.d}});
+ if(selS.length){var pf=$('#f_r');if(pf&&pr>0)pf.value=pr;var uf=$('#f_u');if(uf&&du>0){uf.value=du;upd()}}}
 var NOCP=!(navigator.contacts&&navigator.contacts.select);
 function parseVcf(t){var out=[];String(t).split(/BEGIN:VCARD/i).slice(1).forEach(function(b){var n='',p='',fn=b.match(/^FN[^:\n]*:(.*)$/im);if(fn)n=fn[1].trim();
  if(!n){var nn=b.match(/^N[^:\n]*:(.*)$/im);if(nn)n=nn[1].split(';').reverse().join(' ').replace(/\s+/g,' ').trim()}
@@ -426,7 +428,7 @@ function openF(type,id,st){
  ed=id?S.items.filter(function(i){return i.id==id})[0]:null;warned=false;
  var v=ed||{type:type,pid:type=='b'?'':(fp||S.persons[0].id),date:day,start:st==null?540:st,dur:type=='b'?15:30,price:'',client:'',note:''};
  var po=(type=='b'?'<option value="">Toate persoanele</option>':'')+S.persons.map(function(p){return'<option value="'+p.id+'"'+(v.pid==p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
- selS=v.svc||'';curT=type;var h=sheetHd((type=='b'?'Pauză ':'Programare ')+dmy(v.date),'f_ti');
+ selS=v.svcs?v.svcs.slice():(v.svc?[v.svc]:[]);curT=type;var h=sheetHd((type=='b'?'Pauză ':'Programare ')+dmy(v.date),'f_ti');
  h+='<label>Persoană</label><select id="f_p">'+po+'</select>';
  if(type=='a'){var pc=v.cid?S.clients.filter(function(c){return c.id==v.cid})[0]:findC(v.client);
   h+='<label>Client</label><div class="row ac"><input id="f_c" value="'+esc(v.client)+'" placeholder="Nume client" autocomplete="off" oninput="sugg();phUp()"><button class="sm" style="flex:0 0 auto" onclick="fromAgenda(\'f\')">Din agendă</button></div><div class="sg" id="f_cs"></div>';
@@ -435,7 +437,7 @@ function openF(type,id,st){
  h+='<div class="row"><div><label>Data</label><input type="date" id="f_d" value="'+v.date+'" oninput="dUp()" onchange="dUp()"></div><div><label>Ora de start</label><input type="time" id="f_s" value="'+tm(v.start)+'" oninput="upd();phUp()"></div></div>';
  h+='<label>Durată (minute)</label><input type="number" id="f_u" min="5" step="5" inputmode="numeric" value="'+v.dur+'" oninput="upd()"><div class="du">'+[15,30,45,60,90,120].map(function(m){return'<button onclick="setU('+m+')">'+m+'</button>'}).join('')+'</div><div class="end" id="f_e"></div>';
  if(type=='a')h+='<label>Preț (lei)</label><input type="number" id="f_r" min="0" step="any" inputmode="decimal" value="'+esc(v.price)+'" placeholder="0">';
- if(type=='a')h+='<label>Serviciu</label><div class="du" id="f_sv">'+chipsS(selS)+'</div>';
+ if(type=='a')h+='<label>Servicii (poți alege mai multe)</label><div class="du" id="f_sv">'+chipsS(selS)+'</div>';
  h+='<label>'+(type=='b'?'Motiv (opțional)':'Notă (opțional)')+'</label><input id="f_n" value="'+esc(v.note)+'" placeholder="'+(type=='b'?'ex. masă':'ex. culoare, detalii')+'">';
  h+='<div id="f_w" class="warn"></div><div class="acts">'+(ed?'<button class="del" onclick="delI()">Șterge</button>':'<button onclick="closeF()">Anulează</button>')+'<button class="ok" onclick="saveI(\''+type+'\')">Salvează</button></div>';
  $('#sheet').innerHTML=h;$('#mod').className='mod on';upd();if(type=='a'){sugg();phUp()}}
@@ -448,7 +450,7 @@ function saveI(type){
  if(!d||!$('#f_s').value||!(u>0)){$('#f_w').textContent='Completează data, ora și durata.';return}
  var cn=type=='a'?$('#f_c').value.trim():'',ph=type=='a'?$('#f_t').value.trim():'';
  if(ph&&!cn){$('#f_w').textContent='Scrie și numele clientului.';return}
- var it={id:ed?ed.id:uid(),type:type,pid:pid,date:d,start:s,dur:u,price:type=='a'?(+$('#f_r').value||0):0,client:cn,cid:'',svc:type=='a'?selS:'',note:$('#f_n').value.trim()};
+ var it={id:ed?ed.id:uid(),type:type,pid:pid,date:d,start:s,dur:u,price:type=='a'?(+$('#f_r').value||0):0,client:cn,cid:'',svc:type=='a'?selS.join(' + '):'',svcs:type=='a'?selS.slice():[],note:$('#f_n').value.trim()};
  var ov=S.items.filter(function(o){return o.id!=it.id&&o.date==d&&(o.pid==''||pid==''||o.pid==pid)&&s<o.start+o.dur&&o.start<s+u});
  if(ov.length&&!warned){warned=true;var o=ov[0];$('#f_w').textContent='Se suprapune cu '+(o.type=='b'?'pauza':(o.client||'o programare'))+' ('+tm(o.start)+'–'+tm(o.start+o.dur)+'). Apasă din nou Salvează dacă e în regulă.';return}
  if(cn){var c=findC(cn);if(!c){c={id:uid(),name:cn,phone:ph};S.clients.push(c)}else if(ph&&c.phone!=ph)c.phone=ph;it.cid=c.id;it.client=c.name}
