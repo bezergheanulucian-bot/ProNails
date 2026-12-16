@@ -346,7 +346,15 @@ function saveBackup(){var txt=JSON.stringify({pronails:1,saved:new Date().toISOS
  try{var f=new File([txt],name,{type:'text/plain'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Copie Pronails'}).then(function(){bkMark('Copie salvată.')}).catch(function(e){if(e&&e.name=='AbortError'){bkMsg='Salvare anulată.';render()}else dlBackup(txt,name)});return}}catch(e){}
  dlBackup(txt,name)}
-function parseBk(t){t=String(t||'').trim();var o;try{if(t.indexOf('PRONAILS1:')==0)o=JSON.parse(decodeURIComponent(escape(atob(t.slice(10).replace(/\s+/g,'')))));else{o=JSON.parse(t);if(o&&o.pronails&&o.data)o=o.data}}catch(e){return null}
+function decodeCode(t){t=String(t||'');var i=t.toUpperCase().indexOf('PRONAILS1:'),b=(i>=0?t.slice(i+10):t).replace(/[^A-Za-z0-9+\/=]/g,'');
+ var e=b.indexOf('=');if(e>=0)b=b.slice(0,e+(b.charAt(e+1)=='='?2:1));
+ var bin;try{bin=atob(b)}catch(x){try{bin=atob(b.slice(0,b.length-b.length%4))}catch(y){return null}}
+ var k=bin.lastIndexOf('}');if(k<0)return null;bin=bin.slice(0,k+1);var o;
+ try{o=JSON.parse(decodeURIComponent(escape(bin)))}catch(z){return null}
+ return(o&&o.persons&&o.persons.length&&o.items)?o:null}
+function parseBk(t){t=String(t||'').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/,'');var o;
+ if(/PRONAILS1:/i.test(t))return decodeCode(t);
+ try{o=JSON.parse(t);if(o&&o.pronails&&o.data)o=o.data}catch(e){return null}
  return(o&&o.persons&&o.persons.length&&o.items)?o:null}
 function restoreFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restoreText(String(r.result))};r.readAsText(f);inp.value=''}
 function restoreText(t){var o=parseBk(t),m=$('#rm');if(!o){pendR=null;m.className='warn';m.textContent='Fișierul nu este o copie Pronails validă.';return}
@@ -417,10 +425,10 @@ function cpBk(){var t=$('#bt');t.focus();t.select();t.setSelectionRange(0,t.valu
  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(function(){$('#bm').textContent='Cod copiat.'},function(){$('#bm').textContent='Ține apăsat pe cod, alege Copiază.'});return}
  $('#bm').textContent=ok?'Cod copiat.':'Ține apăsat pe cod, alege Copiază.'}
 function showIm(){impOk=false;$('#bk').innerHTML='<textarea id="it" placeholder="Lipește aici codul"></textarea><div class="seg" style="margin-top:8px"><button onclick="doIm()">Importă datele</button></div><div class="warn" id="bm"></div>'}
-function doIm(){var v=($('#it').value||'').replace(/\s+/g,''),m=$('#bm');
- if(v.indexOf('PRONAILS1:')!=0){m.textContent='Codul nu este valid. Copiază-l complet, de la PRONAILS1.';return}
- var o;try{o=JSON.parse(decodeURIComponent(escape(atob(v.slice(10)))))}catch(e){m.textContent='Codul este incomplet sau deteriorat. Copiază-l din nou.';return}
- if(!o||!o.persons||!o.persons.length||!o.items){m.textContent='Codul nu conține date Pronails.';return}
+function doIm(){var raw=$('#it').value||'',m=$('#bm');
+ if(!raw.trim()){m.textContent='Lipește mai întâi codul în căsuță.';return}
+ var o=decodeCode(raw);
+ if(!o){m.textContent='Nu am putut citi codul ('+raw.length+' caractere). Șterge căsuța, copiază din nou tot codul, de la PRONAILS1: până la final, și lipește-l.';return}
  if(!impOk){impOk=true;m.textContent='Datele de pe acest telefon vor fi înlocuite cu '+o.items.length+' programări/pauze și '+o.persons.length+' persoane. Apasă din nou Importă datele ca să confirmi.';return}
  S=o;if(!S.clients)S.clients=[];if(!S.agenda)S.agenda=[];save();fp='';impOk=false;render();$('#bk').innerHTML='<div class="mut">Date importate: '+S.items.length+' programări/pauze și '+S.persons.length+' persoane.</div>';}
 function renameP(id,v){S.persons.forEach(function(p){if(p.id==id)p.name=v.trim()||p.name});save();render()}
